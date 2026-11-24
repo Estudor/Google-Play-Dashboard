@@ -4,13 +4,14 @@ from datetime import datetime
 
 PASTA = Path(__file__).parent
 CAMINHO_APPS = PASTA / "apps-google-play.csv"
+CAMPOS_FAVORITO = ["apps", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "classificacao", "generos", "atualizado_em"]
 CAMINHO_FAVORITOS = PASTA / "apps-favoritos.csv"
-   
+
 def ler_apps():
     """Lê o CSV de apps e devolve uma lista de dicionários.
 
     Os valores vêm do jeito que estão no arquivo, ou seja, como texto:
-    {"app": "Sketch - Draw & Paint", "categoria": "ART_AND_DESIGN", "nota": "4.5", ...}
+    {"titulo": "Sharp Objects", "preco": "£47.82", "nota": "Four", ...}
     """
     apps = []
     try:
@@ -22,6 +23,7 @@ def ler_apps():
         print("O arquivo apps-google-play.csv não foi encontrado")
     except Exception as error:
         print("Algum erro aconteceu na leitura do arquivo", error)
+
     return apps
 
 def calcular_preco_medio(apps):
@@ -33,11 +35,12 @@ def calcular_preco_medio(apps):
     return preco_medio
 
 def contar_nota_maior_igual_quatro_ponto_cinco(apps):
-    """Contar quantos apps têm a nota >= 4.5"""
+    """Conta quantos apps têm a nota 4.5 <="""
     contador: int = 0
     for app in apps:
         if app["nota"] >= 4.5:
             contador += 1
+
     return contador
 
 def encontrar_mais_instalacao(apps):
@@ -63,7 +66,7 @@ def encontrar_menor_tamanho(apps, lista_tamanho):
     return menos_tamanho
 
 def criar_lista_tamanho(apps):
-    """Cria uma lista de tamnaho dos apps.
+    """Cria uma lista de tamanho dos apps.
 
     Se o tamanho tem megabytes adiciona na lista o nome do app e caracter de 'M',
     senão adiciona caracter de 'k' (kilobytes).
@@ -83,6 +86,7 @@ def converter_data(data):
     """Converte a data de atualização em uma date"""
     data_t = datetime.strptime(data, "%B %d, %Y").date()
     return data_t
+
 
 def converter_instalacao(instalacao):
     """Converte as instalacao para número inteiro"""
@@ -132,8 +136,58 @@ def preparar_apps(linhas):
     return apps
 
 def carregar_apps():
-    """Lê o CSV e já devolve os apps prontos para usar."""
-    return preparar_apps(ler_apps())
+        """Lê o CSV e já devolve os apps prontos para usar."""
+        return preparar_apps(ler_apps())
+
+def salvar_favorito(app):
+    """Acrescenta um app no fim do arquivo de favoritos (modo "a")."""
+    arquivo_ja_existia = CAMINHO_FAVORITOS.exists()
+    with open(CAMINHO_FAVORITOS, "a", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=CAMPOS_FAVORITO)
+        if not arquivo_ja_existia:
+            escritor.writeheader()
+        escritor.writerow({
+            "apps": app["apps"],
+            "categoria": app["categoria"],
+            "nota": app["nota"],
+            "avaliacoes": app["avaliacoes"],
+            "tamanho": app["tamanho"],
+            "instalacoes": app["instalacoes"],
+            "tipo": app["tipo"],
+            "preco": app["preco"],
+            "classificacao": app["classificacao"],
+            "generos": app["generos"],
+            "atualizado_em": app["atualizado_em"],
+            "status": "Quero jogar",
+            "comentario": "",
+        })
+
+
+def carregar_favoritos():
+    """Lê os favoritos e devolve um dicionário: {titulo: dados do favorito}."""
+    favoritos = {}
+    try:
+        with open(CAMINHO_FAVORITOS, encoding="utf-8", newline="") as arquivo:
+            leitor = csv.DictReader(arquivo)
+            for linha in leitor:
+                favoritos[linha["apps"]] = {
+                    "categoria": linha["categoria"],
+                    "nota": float(linha["nota"]),
+                    "avaliacoes": linha["avaliacoes"],
+                    "tamanho": linha["tamanho"],
+                    "instalacoes": linha["instalacoes"],
+                    "tipo": linha["tipo"],
+                    "preco": float(linha["preco"]),
+                    "classificacao": linha["classificacao"],
+                    "generos": linha["generos"],
+                    "status": linha["status"],
+                    "atualizado_em": linha["atualizado_em"],
+                    "comentario": linha["comentario"],
+                }
+    except FileNotFoundError:
+        pass
+    return favoritos
+
 
 if __name__ == "__main__":
     apps = ler_apps()
