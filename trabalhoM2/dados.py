@@ -4,8 +4,9 @@ from datetime import datetime
 
 PASTA = Path(__file__).parent
 CAMINHO_APPS = PASTA / "apps-google-play.csv"
-CAMPOS_FAVORITO = ["titulo", "preco", "nota", "generos", "status", "comentario"]
+CAMPOS_FAVORITO = ["apps", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "classificacao", "generos", "atualizado_em", "status", "comentario"]
 CAMINHO_FAVORITOS = PASTA / "apps-favoritos.csv"
+
 
 def ler_apps():
     """Lê o CSV de apps e devolve uma lista de dicionários.

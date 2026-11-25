@@ -108,8 +108,8 @@ def montar_tabela(apps, lista_tamanho):
     return tabela
 
 def montar_tabela_favoritos(favoritos):
+    """Monta a tabela dos favoritos com os seguintes itens por app:"""
     tabela = []
-
     for titulo, favorito in favoritos.items():
         linha = {
             "Título": titulo,
@@ -119,9 +119,7 @@ def montar_tabela_favoritos(favoritos):
             "Status": favorito["status"],
             "Comentário": favorito["comentario"]
         }
-
         tabela.append(linha)
-
     return tabela
 
 def main():
