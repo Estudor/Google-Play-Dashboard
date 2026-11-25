@@ -116,6 +116,21 @@ def converter_preco(preco):
     """Converte o preco para o tipo float"""
     return float(preco.replace("$", ""))
 
+def faixa_preco(preco):
+    """Converte o preco em uma categoria de acordo com o valor"""
+    preco = converter_preco(preco)
+
+    if(preco == 0.0):
+        faixa = "gratis"
+    elif(preco > 0.0 and preco < 2.0):
+        faixa = "barato"
+    elif(preco > 2.0 and preco < 5.0):
+        faixa = "medio"
+    elif(preco > 5.0):
+        faixa = "caro"
+
+    return faixa
+
 def preparar_apps(linhas):
     """Recebe as linhas lidas do CSV e devolve os apps com preço e nota em número."""
     apps = []
@@ -129,6 +144,7 @@ def preparar_apps(linhas):
             "instalacoes": converter_instalacao(linha["instalacoes"]),
             "tipo": linha["tipo"],
             "preco": converter_preco(linha["preco"]),
+            "faixa_p": faixa_preco(linha["preco"]),
             "classificacao": linha["classificacao"],
             "generos": linha["generos"],
             "atualizado_em": linha["atualizado_em"]

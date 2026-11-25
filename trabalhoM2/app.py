@@ -72,6 +72,7 @@ def montar_tabela(apps, lista_tamanho):
                     "Instalações": f"{app["instalacoes"]}+",
                     "Tipo": app["tipo"],
                     "Preço": f"$ {app["preco"]}",
+                    "Faixa preco": (app["faixa_p"]),
                     "Classificação": app["classificacao"],
                     "Gêneros": app["generos"],
                     "Atualizado em": app["atualizado_em"]
@@ -86,6 +87,7 @@ def montar_tabela(apps, lista_tamanho):
                     "Instalações": f"{app["instalacoes"]}+",
                     "Tipo": app["tipo"],
                     "Preço": f"$ {app["preco"]}",
+                    "Faixa preco": (app["faixa_p"]),
                     "Classificação": app["classificacao"],
                     "Gêneros": app["generos"],
                     "Atualizado em": app["atualizado_em"]
@@ -100,6 +102,7 @@ def montar_tabela(apps, lista_tamanho):
                 "Instalações": f"{app["instalacoes"]}+",
                 "Tipo": app["tipo"],
                 "Preço": f"$ {app["preco"]}",
+                "Faixa preco": (app["faixa_p"]),
                 "Classificação": app["classificacao"],
                 "Gêneros": app["generos"],
                 "Atualizado em": app["atualizado_em"]
