@@ -20,6 +20,13 @@ def pegar_categorias(apps):
         categorias.add(app["categoria"])
     return sorted(categorias)
 
+def pegar_generos(apps):
+    """Retorna as gêneros dos apps, sem repetidos (ordem alfabética)"""
+    generos = set()
+    for app in apps:
+        generos.add(app["generos"])
+    return sorted(generos)
+
 def encontrar_com_categoria(apps, categoria):
     """Retorna apenas os apps da categoria escolhida"""
     if categoria == "Todas":
@@ -101,6 +108,20 @@ def filtrar_por_preco(apps, minimo, maximo):
         if app["preco"] >= minimo and app["preco"] <= maximo:
             resultado.append(app)
     return resultado
+
+def categorias_dos_favoritos(favoritos):
+    """Devolve o conjunto das categorias que aparecem nos favoritos."""
+    categorias = set()
+    for favorito in favoritos.values():
+        categorias.add(favorito["categoria"])
+    return categorias
+
+def generos_dos_favoritos(favoritos):
+    """Devolve o conjunto das categorias que aparecem nos favoritos."""
+    generos = set()
+    for favorito in favoritos.values():
+        generos.add(favorito["generos"])
+    return generos
 
 def montar_tabela(apps, lista_tamanho):
     """Prepara as linhas que aparecem na tabela, com nomes de coluna amigáveis."""
@@ -312,9 +333,24 @@ def main():
         col2.metric("Preço total", f"$ {somar_preco_favoritos(favoritos):.2f}")
 
         tamanho_total, tam = identificar_tamanho(calcular_tamanho_favoritos_instalado_desinstalado(favoritos, lista_tamanho))
-        col3.metric("Tamanho total", f"{tamanho_total:.2f}{tam}")
+        col3.metric("Tamanho total instalado", f"{tamanho_total:.2f}{tam}")
 
         st.dataframe(montar_tabela_favoritos(favoritos, lista_tamanho), hide_index=True, width="stretch")
+
+        todas = set(pegar_categorias(apps))
+        favoritadas = categorias_dos_favoritos(favoritos)
+        faltam = todas - favoritadas
+        st.caption(f"Seus favoritos cobrem {len(favoritadas)} das {len(todas)} categorias.")
+        with st.expander(f" {len(faltam)} categorias ainda sem favoritos"):
+            st.write(sorted(faltam))
+
+        todas_gen = set(pegar_generos(apps))
+        favoritadas_gen = generos_dos_favoritos(favoritos)
+        faltam_gen = todas_gen - favoritadas_gen
+        st.caption(f"Seus favoritos cobrem {len(favoritadas_gen)} dos {len(todas_gen)} gêneros.")
+        with st.expander(f" {len(faltam_gen)} generos ainda sem favoritos"):
+            st.write(sorted(faltam_gen))
+        
         titulo = st.selectbox("Escolha um favorito", list(favoritos.keys()))
         favorito = favoritos[titulo]
 

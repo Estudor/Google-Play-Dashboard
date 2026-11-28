@@ -178,6 +178,7 @@ def converter_tamanho_em_kilobyte_ordena(apps, lista_tamanho, reverse):
     for app in apps_valores_ordenados:
         if lista_tamanho[app["apps"]] == "M":
             app["tamanho"] /= 1024.0
+
     apps_ordenados = apps_valores_ordenados + apps_varies_with_device
     return apps_ordenados
 
