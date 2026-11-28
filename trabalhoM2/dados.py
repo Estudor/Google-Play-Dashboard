@@ -1,6 +1,7 @@
 import csv
 from pathlib import Path
 from datetime import datetime
+from datetime import date
 
 PASTA = Path(__file__).parent
 CAMINHO_APPS = PASTA / "apps-google-play.csv"
@@ -90,10 +91,19 @@ def criar_lista_tamanho(apps):
     return lista_tamanho   
 
 def converter_data(data):
-    """Converte a data de atualização em uma date"""
+    """Converte a data de atualização em uma date
+    como exemplo, 'August 1, 2018' -> 2018-08-01"""
     data_t = datetime.strptime(data, "%B %d, %Y").date()
     return data_t
 
+def converter_data_type_str_para_date(data_t):
+    """Converte a data que está no tipo str como exemplo, '2018-07-05' para 2018-07-05"""
+    return date.fromisoformat(data_t)
+
+def converter_data_formato_inicial(data_t):
+    """COnverte o date para o formato inicial, 2018-08-01 -> 'August 1, 2018'"""
+    data_inicial = data_t.strftime("%B, %d, %Y")
+    return data_inicial
 
 def converter_instalacao(instalacao):
     """Converte as instalacao para número inteiro"""
@@ -150,7 +160,8 @@ def faixa_preco(preco):
 
     return faixa
 
-def converter_tamanho_em_kilobyte(apps, lista_tamanho, reverse):
+def converter_tamanho_em_kilobyte_ordena(apps, lista_tamanho, reverse):
+    """Converte o tamanho megabyte (M) para kilobyte (k) e realiza ordenação"""
     apps_apenas_valores = []
     apps_varies_with_device = []
     for app in apps:
@@ -186,7 +197,7 @@ def preparar_apps(linhas):
             "faixa_p": faixa_preco(linha["preco"]),
             "classificacao": linha["classificacao"],
             "generos": linha["generos"],
-            "atualizado_em": linha["atualizado_em"]
+            "atualizado_em": converter_data(linha["atualizado_em"])
         }
         apps.append(app)
     return apps
@@ -215,7 +226,7 @@ def salvar_favorito(app):
             "classificacao": app["classificacao"],
             "generos": app["generos"],
             "atualizado_em": app["atualizado_em"],
-            "status": "Quero jogar",
+            "status": "Não instalado",
             "comentario": "",
         })
 
@@ -231,14 +242,14 @@ def carregar_favoritos():
                     "categoria": linha["categoria"],
                     "nota": converter_nota(linha["nota"]),
                     "avaliacoes": converter_avaliacao(linha["avaliacoes"]),
-                    "tamanho": linha["tamanho"],
+                    "tamanho": converter_tamanho(linha["tamanho"]),
                     "instalacoes": converter_instalacao(linha["instalacoes"]),
                     "tipo": linha["tipo"],
                     "preco": converter_preco(linha["preco"]),
                     "faixa_p": faixa_preco(linha["preco"]),
                     "classificacao": linha["classificacao"],
                     "generos": linha["generos"],
-                    "atualizado_em": linha["atualizado_em"],
+                    "atualizado_em": converter_data_type_str_para_date(linha["atualizado_em"]),
                     "status": linha["status"],
                     "comentario": linha["comentario"],
                 }
