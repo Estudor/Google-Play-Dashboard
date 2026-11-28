@@ -2,24 +2,23 @@ import streamlit as st
 import dados
 from datetime import timedelta
 
+STATUS = ["Quero jogar", "Jogando", "Terminei de jogar"] 
+ORDENS = ["Nome app", "Menor preço", "Maior preço", "Melhor nota", "Maior instalação", "Menor instalação", "Maior tamanho", "Menor tamanho"]
+
 def busca_com_titulo(apps, busca):
     """Retorna os apps que incluem esse texto no titulo"""
     encontrados = []
     for app in apps:
         if busca.lower().strip() in app["apps"].lower().strip():
             encontrados.append(app)
-
     return encontrados
 
 def pegar_categorias(apps):
     """Retorna as categorias dos apps, sem repetidos (ordem alfabética)"""
-    categorias = []
+    categorias = set()
     for app in apps:
-        if app["categoria"] not in categorias:
-            categorias.append(app["categoria"])
-
-    categorias.sort()
-    return categorias
+        categorias.add(app["categoria"])
+    return sorted(categorias)
 
 def encontrar_com_categoria(apps, categoria):
     """Retorna apenas os apps da categoria escolhida"""
@@ -49,12 +48,30 @@ def filtrar_recentes(apps):
     return(encontrados)
 
 def somar_favoritos(favoritos):
+    "Somar o preço de todos os favoritos"
     total = 0
-
     for favorito in favoritos.values():
         total += favorito["preco"]
-
     return total
+
+def calcular_faixa_precos(apps):
+    """Devolve o menor e o maior preço, em uma tupla: (10.0, 59.99)."""
+    menor = apps[0]["preco"]
+    maior = apps[0]["preco"]
+    for app in apps:
+        if app["preco"] < menor:
+            menor = app["preco"]
+        if app["preco"] > maior:
+            maior = app["preco"]
+    return menor, maior
+
+def filtrar_por_preco(apps, minimo, maximo):
+    """Devolve só os livros com preço entre o mínimo e o máximo."""
+    resultado = []
+    for app in apps:
+        if app["preco"] >= minimo and app["preco"] <= maximo:
+            resultado.append(app)
+    return resultado
 
 def montar_tabela(apps, lista_tamanho):
     """Prepara as linhas que aparecem na tabela, com nomes de coluna amigáveis."""
@@ -68,9 +85,10 @@ def montar_tabela(apps, lista_tamanho):
                     "Nota": app["nota"],
                     "Avaliações": app["avaliacoes"],
                     "Tamanho": f"{app["tamanho"]}M",
-                    "Instalações": f"{app["instalacoes"]}+",
+                    "Instalações": f"{dados.add_separador_milhar(app["instalacoes"])}+",
                     "Tipo": app["tipo"],
                     "Preço": f"$ {app["preco"]}",
+                    "Faixa preço": (app["faixa_p"]),
                     "Classificação": app["classificacao"],
                     "Gêneros": app["generos"],
                     "Atualizado em": app["atualizado_em"]
@@ -82,9 +100,10 @@ def montar_tabela(apps, lista_tamanho):
                     "Nota": app["nota"],
                     "Avaliações": app["avaliacoes"],
                     "Tamanho": f"{app["tamanho"]}k",
-                    "Instalações": f"{app["instalacoes"]}+",
+                    "Instalações": f"{dados.add_separador_milhar(app["instalacoes"])}+",
                     "Tipo": app["tipo"],
                     "Preço": f"$ {app["preco"]}",
+                    "Faixa preço": (app["faixa_p"]),
                     "Classificação": app["classificacao"],
                     "Gêneros": app["generos"],
                     "Atualizado em": app["atualizado_em"]
@@ -96,9 +115,10 @@ def montar_tabela(apps, lista_tamanho):
                 "Nota": app["nota"],
                 "Avaliações": app["avaliacoes"],
                 "Tamanho": app["tamanho"],
-                "Instalações": f"{app["instalacoes"]}+",
+                "Instalações": f"{dados.add_separador_milhar(app["instalacoes"])}+",
                 "Tipo": app["tipo"],
                 "Preço": f"$ {app["preco"]}",
+                "Faixa preço": (app["faixa_p"]),
                 "Classificação": app["classificacao"],
                 "Gêneros": app["generos"],
                 "Atualizado em": app["atualizado_em"]
@@ -106,22 +126,80 @@ def montar_tabela(apps, lista_tamanho):
         tabela.append(linha)
     return tabela
 
-def montar_tabela_favoritos(favoritos):
+def montar_tabela_favoritos(favoritos, lista_tamanho):
+    """Monta a tabela dos favoritos com os seguintes itens por app:"""
     tabela = []
-
     for titulo, favorito in favoritos.items():
-        linha = {
-            "Título": titulo,
-            "Preço": f"$ {favorito['preco']}",
-            "Nota": favorito["nota"],
-            "Gêneros": favorito["generos"],
-            "Status": favorito["status"],
-            "Comentário": favorito["comentario"]
-        }
-
+        if favorito["tamanho"] != "Varies with device":
+            if lista_tamanho[titulo] == "M":
+                linha = {
+                    "Título": titulo,
+                    "Categoria": favorito["categoria"],
+                    "Nota": favorito["nota"],
+                    "Avaliações": favorito["avaliacoes"],
+                    "Tamanho": f"{favorito["tamanho"]}M",
+                    "Instalações": f"{dados.add_separador_milhar(favorito["instalacoes"])}+",
+                    "Tipo": favorito["tipo"],
+                    "Preço": f"$ {favorito['preco']}",
+                    "Faixa preço": favorito["faixa_p"],
+                    "Classificação": favorito["classificacao"],
+                    "Gêneros": favorito["generos"],
+                    "Atualizado em": favorito["atualizado_em"],
+                    "Status": favorito["status"],
+                    "Comentário": favorito["comentario"],
+                }
+            elif lista_tamanho[titulo] == "k":
+                linha = {
+                    "Título": titulo,
+                    "Categoria": favorito["categoria"],
+                    "Nota": favorito["nota"],
+                    "Avaliações": favorito["avaliacoes"],
+                    "Tamanho": f"{favorito["tamanho"]}k",
+                    "Instalações": f"{dados.add_separador_milhar(favorito["instalacoes"])}+",
+                    "Tipo": favorito["tipo"],
+                    "Preço": f"$ {favorito['preco']}",
+                    "Faixa preço": favorito["faixa_p"],
+                    "Classificação": favorito["classificacao"],
+                    "Gêneros": favorito["generos"],
+                    "Atualizado em": favorito["atualizado_em"],
+                    "Status": favorito["status"],
+                    "Comentário": favorito["comentario"],
+                }
+        else:
+            linha = {
+                "Título": titulo,
+                "Categoria": favorito["categoria"],
+                "Nota": favorito["nota"],
+                "Avaliações": favorito["avaliacoes"],
+                "Tamanho": favorito["tamanho"],
+                "Instalações": f"{dados.add_separador_milhar(favorito["instalacoes"])}+",
+                "Tipo": favorito["tipo"],
+                "Preço": f"$ {favorito["preco"]}",
+                "Faixa preço": favorito["faixa_p"],
+                "Classificação": favorito["classificacao"],
+                "Gêneros": favorito["generos"],
+                "Atualizado em": favorito["atualizado_em"]
+            }
         tabela.append(linha)
-
     return tabela
+
+def ordenar_apps(apps, ordem, lista_tamanho):
+    """Devolve uma nova lista com os apps na ordem escolhida."""
+    if ordem == "Menor preço":
+        return sorted(apps, key=lambda app: app["preco"])
+    elif ordem == "Maior preço":
+        return sorted(apps, key=lambda app: app["preco"], reverse=True)
+    elif ordem == "Melhor nota":
+        return sorted(apps, key=lambda app: app["nota"], reverse=True)
+    elif ordem == "Maior instalação":
+        return sorted(apps, key=lambda app: app["instalacoes"], reverse=True)
+    elif ordem == "Menor instalação":
+        return sorted(apps, key=lambda app: app["instalacoes"])
+    elif ordem == "Maior tamanho":
+        return dados.converter_tamanho_em_kilobyte(apps, lista_tamanho, True)
+    elif ordem == "Menor tamanho":
+        return dados.converter_tamanho_em_kilobyte(apps, lista_tamanho, False)
+    return sorted(apps, key=lambda app: app["apps"])
 
 def main():
     st.set_page_config(page_title="Dashboard - Google Play", page_icon="🗂️", layout="wide")
@@ -144,7 +222,7 @@ def main():
         col3.metric("Qtd. apps nota >= 4.5", nota_maior_igual_quatro_ponto_cinco)
 
         mais_instalado = dados.encontrar_mais_instalacao(apps)
-        col4.metric("App mais instalado", f"{mais_instalado["instalacoes"]}+")
+        col4.metric("App mais instalado", f"{dados.add_separador_milhar(mais_instalado["instalacoes"])}+")
         col4.caption(mais_instalado["apps"])
 
         lista_tamanho = dados.criar_lista_tamanho(dados.ler_apps())
@@ -153,13 +231,21 @@ def main():
         col5.metric("App de menor tamanho", f"{menor_tamanho["tamanho"]}k")
         col5.caption(menor_tamanho["apps"])
 
-        col_busca, col_categoria, col_recente = st.columns(3)
+        col_busca, col_categoria, col_ordem, col_recente = st.columns(4)
         busca = col_busca.text_input("Buscar apps")
-        categoria = col_categoria.selectbox("Filtro de categorias", ["Todas"] + pegar_categorias(apps))
-        recentes = col_recente.checkbox("Filtro recente atualizados")
 
+        categoria = col_categoria.selectbox("Filtro de categorias", ["Todas"] + pegar_categorias(apps))
         apps_categoria = encontrar_com_categoria(apps, categoria)
         encontrados = busca_com_titulo(apps_categoria, busca)
+
+        ordem = col_ordem.selectbox("Ordenar por", ORDENS)
+        encontrados = ordenar_apps(encontrados, ordem, lista_tamanho)
+
+        menor, maior = calcular_faixa_precos(apps)
+        minimo, maximo = st.slider("Faixa de preço ($)", menor, maior, (menor, maior))
+        encontrados = filtrar_por_preco(encontrados, minimo, maximo)
+
+        recentes = col_recente.checkbox("Filtro recente atualizados")
         if recentes:
             encontrados = filtrar_recentes(encontrados)
         
@@ -178,7 +264,7 @@ def main():
                     app_sel = busca_com_titulo(encontrados, titulo)
                     dados.salvar_favorito(app_sel[0])
                     st.success("App adicionado aos favoritos!")
-
+        
     def mostrar_favoritos():
         """Mostra os favoritos salvos."""
         favoritos = dados.carregar_favoritos()
@@ -187,10 +273,22 @@ def main():
             return
         col1, col2 = st.columns(2)
         col1.metric("Favoritos", len(favoritos))
-        col2.metric("Total", f"£ {somar_favoritos(favoritos):.2f}")
-        st.dataframe(montar_tabela_favoritos(favoritos), hide_index=True, width="stretch")
+        col2.metric("Total", f"$ {somar_favoritos(favoritos):.2f}")
+        lista_tamanho = dados.criar_lista_tamanho(dados.ler_apps())
+        st.dataframe(montar_tabela_favoritos(favoritos, lista_tamanho), hide_index=True, width="stretch")
         titulo = st.selectbox("Escolha um favorito", list(favoritos.keys()))
         favorito = favoritos[titulo]
+
+        status = st.selectbox("Status", STATUS, index=STATUS.index(favorito["status"]))
+        comentario = st.text_input("Comentário", favorito["comentario"])
+        if st.button("Salvar alterações"):
+            favorito.update({"status": status, "comentario": comentario})
+            dados.gravar_favoritos(favoritos)
+            st.rerun()
+        if st.button("Remover"):
+            del favoritos[titulo]
+            dados.gravar_favoritos(favoritos)
+            st.rerun()
     
     with aba_catalogo:
         mostrar_catalogo(apps)

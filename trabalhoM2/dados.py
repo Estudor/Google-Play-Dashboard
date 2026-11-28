@@ -4,8 +4,9 @@ from datetime import datetime
 
 PASTA = Path(__file__).parent
 CAMINHO_APPS = PASTA / "apps-google-play.csv"
-CAMPOS_FAVORITO = ["apps", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "classificacao", "generos", "atualizado_em"]
 CAMINHO_FAVORITOS = PASTA / "apps-favoritos.csv"
+CAMPOS_FAVORITO = ["titulo", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "faixa_p", "classificacao", "generos", "atualizado_em", "status", "comentario"]
+
 
 def ler_apps():
     """Lê o CSV de apps e devolve uma lista de dicionários.
@@ -53,17 +54,23 @@ def encontrar_mais_instalacao(apps):
 
 def encontrar_menor_tamanho(apps, lista_tamanho):
     """Encontra e devolve o app de menor tamanho."""
-    menos_tamanho = apps[0]
+    if lista_tamanho[apps[0]["apps"]] == "M":
+        menos_tamanho = apps[0]["tamanho"]*1024
+        app_menor_tamanho = apps[0]
+    else:
+        menos_tamanho = apps[0]["tamanho"]
+        app_menor_tamanho = apps[0]
     for app in apps:
         if app["tamanho"] == "Varies with device":
             continue
         if lista_tamanho[app["apps"]] == "M":
             app["tamanho"] *= 1024
-        if app["tamanho"] < menos_tamanho["tamanho"]:
-            menos_tamanho = app
+        if app["tamanho"] < menos_tamanho:
+            menos_tamanho = app["tamanho"]
+            app_menor_tamanho = app
         if lista_tamanho[app["apps"]] == "M":
             app["tamanho"] /= 1024
-    return menos_tamanho
+    return app_menor_tamanho
 
 def criar_lista_tamanho(apps):
     """Cria uma lista de tamanho dos apps.
@@ -115,6 +122,54 @@ def converter_preco(preco):
     """Converte o preco para o tipo float"""
     return float(preco.replace("$", ""))
 
+def add_separador_milhar(valor):
+    """Converter o valor int para string e list de char, 
+    adiciona separador milhar em cada índice"""
+    chars = list(str(valor))
+    chars.reverse()
+    aux=0
+    for i in range(3, len(chars), 3):
+        chars.insert(i+aux, ".")
+        aux+=1
+    chars.reverse()
+    chars = "".join(chars)
+    return chars
+
+def faixa_preco(preco):
+    """Converte o preco em uma categoria de acordo com o valor"""
+    preco = converter_preco(preco)
+
+    if(preco == 0.0):
+        faixa = "gratis"
+    elif(preco > 0.0 and preco < 2.0):
+        faixa = "barato"
+    elif(preco > 2.0 and preco < 5.0):
+        faixa = "medio"
+    elif(preco > 5.0):
+        faixa = "caro"
+
+    return faixa
+
+def converter_tamanho_em_kilobyte(apps, lista_tamanho, reverse):
+    apps_apenas_valores = []
+    apps_varies_with_device = []
+    for app in apps:
+        if app["tamanho"] != "Varies with device":
+            if lista_tamanho[app["apps"]] == "M":
+                app["tamanho"] *= 1024.0
+            apps_apenas_valores.append(app)
+        else:
+            apps_varies_with_device.append(app)
+    if reverse:
+        apps_valores_ordenados = sorted(apps_apenas_valores, key=lambda app: app["tamanho"], reverse=True)
+    else:
+        apps_valores_ordenados = sorted(apps_apenas_valores, key=lambda app: app["tamanho"])
+    for app in apps_valores_ordenados:
+        if lista_tamanho[app["apps"]] == "M":
+            app["tamanho"] /= 1024.0
+    apps_ordenados = apps_valores_ordenados + apps_varies_with_device
+    return apps_ordenados
+
 def preparar_apps(linhas):
     """Recebe as linhas lidas do CSV e devolve os apps com preço e nota em número."""
     apps = []
@@ -128,6 +183,7 @@ def preparar_apps(linhas):
             "instalacoes": converter_instalacao(linha["instalacoes"]),
             "tipo": linha["tipo"],
             "preco": converter_preco(linha["preco"]),
+            "faixa_p": faixa_preco(linha["preco"]),
             "classificacao": linha["classificacao"],
             "generos": linha["generos"],
             "atualizado_em": linha["atualizado_em"]
@@ -147,7 +203,7 @@ def salvar_favorito(app):
         if not arquivo_ja_existia:
             escritor.writeheader()
         escritor.writerow({
-            "apps": app["apps"],
+            "titulo": app["apps"],
             "categoria": app["categoria"],
             "nota": app["nota"],
             "avaliacoes": app["avaliacoes"],
@@ -155,6 +211,7 @@ def salvar_favorito(app):
             "instalacoes": app["instalacoes"],
             "tipo": app["tipo"],
             "preco": app["preco"],
+            "faixa_p": app["faixa_p"],
             "classificacao": app["classificacao"],
             "generos": app["generos"],
             "atualizado_em": app["atualizado_em"],
@@ -170,23 +227,47 @@ def carregar_favoritos():
         with open(CAMINHO_FAVORITOS, encoding="utf-8", newline="") as arquivo:
             leitor = csv.DictReader(arquivo)
             for linha in leitor:
-                favoritos[linha["apps"]] = {
+                favoritos[linha["titulo"]] = {
                     "categoria": linha["categoria"],
-                    "nota": float(linha["nota"]),
-                    "avaliacoes": linha["avaliacoes"],
+                    "nota": converter_nota(linha["nota"]),
+                    "avaliacoes": converter_avaliacao(linha["avaliacoes"]),
                     "tamanho": linha["tamanho"],
-                    "instalacoes": linha["instalacoes"],
+                    "instalacoes": converter_instalacao(linha["instalacoes"]),
                     "tipo": linha["tipo"],
-                    "preco": float(linha["preco"]),
+                    "preco": converter_preco(linha["preco"]),
+                    "faixa_p": faixa_preco(linha["preco"]),
                     "classificacao": linha["classificacao"],
                     "generos": linha["generos"],
-                    "status": linha["status"],
                     "atualizado_em": linha["atualizado_em"],
+                    "status": linha["status"],
                     "comentario": linha["comentario"],
                 }
     except FileNotFoundError:
         pass
     return favoritos
+
+def gravar_favoritos(favoritos):
+    """Reescreve o arquivo inteiro com os favoritos do dicionário (modo "w")."""
+    with open(CAMINHO_FAVORITOS, "w", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.DictWriter(arquivo, fieldnames=CAMPOS_FAVORITO)
+        escritor.writeheader()
+        for titulo, favorito in favoritos.items():
+            escritor.writerow({
+                "titulo": titulo,
+                "categoria": favorito["categoria"],
+                "nota": favorito["nota"],
+                "avaliacoes": favorito["avaliacoes"],
+                "tamanho": favorito["tamanho"],
+                "instalacoes": favorito["instalacoes"],
+                "tipo": favorito["tipo"],
+                "preco": favorito["preco"],
+                "faixa_p": favorito["faixa_p"],
+                "classificacao": favorito["classificacao"],
+                "generos": favorito["generos"],
+                "atualizado_em": favorito["atualizado_em"],
+                "status": favorito["status"],
+                "comentario": favorito["comentario"],
+            })
 
 
 if __name__ == "__main__":
