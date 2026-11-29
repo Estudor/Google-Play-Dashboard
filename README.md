@@ -16,7 +16,8 @@
 - [x] Buscar apps por nome
 - [x] Filtro de recentemente atualizados
 - [x] Apps favoritos
-- [x] Comentários do usuário nos Apps
+- [x] Comentários do usuário nos Apps favoritos
+- [x] Status dos Apps favoritos
       
 ## Funcionalidade extra
 *O que ela faz, como usar e como foi feita.*
@@ -51,8 +52,5 @@ Funcionalidades novas e como usar.
 ## Como rodar
 Comandos para rodar o app no computador.
 
-temporario (dev) 
-git config --global user.name "" 
-git config --global user.email "" 
 pip install -r trabalhoM2/requirements.txt 
 python -m streamlit run trabalhoM2/app.py
