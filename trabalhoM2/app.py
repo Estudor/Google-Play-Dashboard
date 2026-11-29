@@ -212,7 +212,7 @@ def montar_tabela_favoritos(favoritos, lista_tamanho):
                 "Gêneros": favorito["generos"],
                 "Atualizado em": dados.converter_data_formato_inicial(favorito["atualizado_em"]),
                 "Status": favorito["status"],
-                "Comentario": favorito["comentario"],
+                "Comentário": favorito["comentario"],
             }
         tabela.append(linha)
     return tabela
