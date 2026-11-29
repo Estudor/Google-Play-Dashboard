@@ -6,15 +6,11 @@ STATUS = ["Não instalado", "Instalado", "Desinstalado"]
 ORDENS = ["Nome app", "Menor preço", "Maior preço", "Melhor nota", "Maior instalação", "Menor instalação", "Maior tamanho", "Menor tamanho", "Data atualizado"]
 
 def busca_com_titulo(apps, busca):
-    """Retorna os apps que incluem esse texto no titulo"""
-    encontrados = []
-    for app in apps:
-        if busca.lower().strip() in app["apps"].lower().strip():
-            encontrados.append(app)
-    return encontrados
+    """Retorna os apps que incluem esse texto no nome."""
+    return [app for app in apps if busca.lower().strip() in app["apps"].lower().strip()]
 
 def pegar_categorias(apps):
-    """Retorna as categorias dos apps, sem repetidos (ordem alfabética)"""
+    """Retorna as categorias dos apps, sem repetidos (ordem alfabética)."""
     categorias = set()
     for app in apps:
         categorias.add(app["categoria"])
@@ -31,17 +27,11 @@ def encontrar_com_categoria(apps, categoria):
     """Retorna apenas os apps da categoria escolhida"""
     if categoria == "Todas":
         return apps
-    encontrados = []
-    for app in apps:
-        if app["categoria"] == categoria:
-            encontrados.append(app)
-    return encontrados
+    return [app for app in apps if app["categoria"] == categoria]
 
-def listar_titulos(apps):
-    titulos = []
-    for app in apps:
-        titulos.append(app["apps"])
-    return titulos
+def listar_apps(apps):
+    """Devolve só os nomes dos apps, com a forma list comprehension"""
+    return [app["apps"] for app in apps]
 
 def filtrar_recentes(apps):
     """Retorna apenas os apps atualizados dentro de um período de 1 mês (30 dias) da data_mais_recente"""
@@ -50,11 +40,7 @@ def filtrar_recentes(apps):
         if app["atualizado_em"] > data_mais_recente:
             data_mais_recente = app["atualizado_em"]
 
-    encontrados = []
-    for app in apps:
-        if data_mais_recente - timedelta(days=30) <= (app["atualizado_em"]) <= data_mais_recente:
-           encontrados.append(app)
-    return(encontrados)
+    return [app for app in apps if data_mais_recente - timedelta(days=30) <= (app["atualizado_em"]) <= data_mais_recente]
 
 def somar_preco_favoritos(favoritos):
     "Somar o preço de todos os favoritos"
@@ -102,12 +88,8 @@ def calcular_faixa_precos(apps):
     return menor, maior
 
 def filtrar_por_preco(apps, minimo, maximo):
-    """Devolve só os livros com preço entre o mínimo e o máximo."""
-    resultado = []
-    for app in apps:
-        if app["preco"] >= minimo and app["preco"] <= maximo:
-            resultado.append(app)
-    return resultado
+    """Devolve só os apps com preço entre o mínimo e o máximo."""
+    return [app for app in apps if app["preco"] >= minimo and app["preco"] <= maximo]
 
 def categorias_dos_favoritos(favoritos):
     """Devolve o conjunto das categorias que aparecem nos favoritos."""
@@ -179,11 +161,11 @@ def montar_tabela(apps, lista_tamanho):
 def montar_tabela_favoritos(favoritos, lista_tamanho):
     """Monta a tabela dos favoritos com os seguintes itens por app:"""
     tabela = []
-    for titulo, favorito in favoritos.items():
+    for app, favorito in favoritos.items():
         if favorito["tamanho"] != "Varies with device":
-            if lista_tamanho[titulo] == "M":
+            if lista_tamanho[app] == "M":
                 linha = {
-                    "Título": titulo,
+                    "Apps": app,
                     "Categoria": favorito["categoria"],
                     "Nota": favorito["nota"],
                     "Avaliações": favorito["avaliacoes"],
@@ -198,9 +180,9 @@ def montar_tabela_favoritos(favoritos, lista_tamanho):
                     "Status": favorito["status"],
                     "Comentário": favorito["comentario"],
                 }
-            elif lista_tamanho[titulo] == "k":
+            elif lista_tamanho[app] == "k":
                 linha = {
-                    "Título": titulo,
+                    "Apps": app,
                     "Categoria": favorito["categoria"],
                     "Nota": favorito["nota"],
                     "Avaliações": favorito["avaliacoes"],
@@ -217,7 +199,7 @@ def montar_tabela_favoritos(favoritos, lista_tamanho):
                 }
         else:
             linha = {
-                "Título": titulo,
+                "Apps": app,
                 "Categoria": favorito["categoria"],
                 "Nota": favorito["nota"],
                 "Avaliações": favorito["avaliacoes"],
@@ -311,7 +293,7 @@ def main():
             st.write("Apps encontrados", len(encontrados))    
             st.dataframe(montar_tabela(encontrados, lista_tamanho))
 
-            titulo = st.selectbox("Escolha um app", listar_titulos(encontrados))
+            titulo = st.selectbox("Escolha um app", listar_apps(encontrados))
             if st.button("Adicionar aos favoritos"):
                 favoritos = dados.carregar_favoritos()
                 if titulo in favoritos:

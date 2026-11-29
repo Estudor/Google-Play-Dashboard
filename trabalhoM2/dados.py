@@ -6,7 +6,7 @@ from datetime import date
 PASTA = Path(__file__).parent
 CAMINHO_APPS = PASTA / "apps-google-play.csv"
 CAMINHO_FAVORITOS = PASTA / "apps-favoritos.csv"
-CAMPOS_FAVORITO = ["titulo", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "faixa_p", "classificacao", "generos", "atualizado_em", "status", "comentario"]
+CAMPOS_FAVORITO = ["apps", "categoria", "nota", "avaliacoes", "tamanho", "instalacoes", "tipo", "preco", "faixa_p", "classificacao", "generos", "atualizado_em", "status", "comentario"]
 
 
 def ler_apps():
@@ -215,7 +215,7 @@ def salvar_favorito(app):
         if not arquivo_ja_existia:
             escritor.writeheader()
         escritor.writerow({
-            "titulo": app["apps"],
+            "apps": app["apps"],
             "categoria": app["categoria"],
             "nota": app["nota"],
             "avaliacoes": app["avaliacoes"],
@@ -239,7 +239,7 @@ def carregar_favoritos():
         with open(CAMINHO_FAVORITOS, encoding="utf-8", newline="") as arquivo:
             leitor = csv.DictReader(arquivo)
             for linha in leitor:
-                favoritos[linha["titulo"]] = {
+                favoritos[linha["apps"]] = {
                     "categoria": linha["categoria"],
                     "nota": converter_nota(linha["nota"]),
                     "avaliacoes": converter_avaliacao(linha["avaliacoes"]),
@@ -263,9 +263,9 @@ def gravar_favoritos(favoritos):
     with open(CAMINHO_FAVORITOS, "w", encoding="utf-8", newline="") as arquivo:
         escritor = csv.DictWriter(arquivo, fieldnames=CAMPOS_FAVORITO)
         escritor.writeheader()
-        for titulo, favorito in favoritos.items():
+        for app, favorito in favoritos.items():
             escritor.writerow({
-                "titulo": titulo,
+                "apps": app,
                 "categoria": favorito["categoria"],
                 "nota": favorito["nota"],
                 "avaliacoes": favorito["avaliacoes"],
